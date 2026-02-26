@@ -1,0 +1,2474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ListAssist — Lista de Compras</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #FAFAF7;
+      --surface: #FFFFFF;
+      --surface-hover: #F7F6F3;
+      --surface-alt: #F0EEE8;
+      --border: #E8E5DD;
+      --border-light: #F0EDE6;
+      --text: #1C1917;
+      --text-secondary: #78716C;
+      --text-tertiary: #A8A29E;
+      --green: #16A34A;
+      --green-bg: #F0FDF4;
+      --green-border: #BBF7D0;
+      --red: #DC2626;
+      --red-bg: #FEF2F2;
+      --orange: #EA580C;
+      --orange-bg: #FFF7ED;
+      --blue: #2563EB;
+      --blue-bg: #EFF6FF;
+      --purple: #7C3AED;
+      --purple-bg: #F5F3FF;
+      --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-sm: 0 1px 4px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,0.12);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --radius-xs: 8px;
+      --nav-height: 72px;
+      --header-bg: rgba(250,250,247,0.88);
+      --select-header-bg: rgba(250,250,247,0.92);
+    }
+
+    body.dark {
+      --bg: #0F0F0D;
+      --surface: #1C1B18;
+      --surface-hover: #252420;
+      --surface-alt: #2A2825;
+      --border: #3A3830;
+      --border-light: #302E28;
+      --text: #F5F3EE;
+      --text-secondary: #9B9590;
+      --text-tertiary: #6B6560;
+      --green-bg: #071811;
+      --green-border: #1A4A28;
+      --red-bg: #1F0808;
+      --orange-bg: #1A0E05;
+      --blue-bg: #070B1A;
+      --purple-bg: #0D0718;
+      --shadow-xs: 0 1px 2px rgba(0,0,0,0.2);
+      --shadow-sm: 0 1px 4px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 16px rgba(0,0,0,0.4);
+      --shadow-lg: 0 12px 40px rgba(0,0,0,0.5);
+      --header-bg: rgba(15,15,13,0.92);
+      --select-header-bg: rgba(15,15,13,0.95);
+    }
+
+    body {
+      font-family: 'DM Sans', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    /* ========== DARK MODE TOGGLE ========== */
+    .dark-toggle {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 500;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s;
+    }
+    .dark-toggle:hover { background: var(--surface-hover); transform: scale(1.05); }
+
+    /* ========== NAV BAR (bottom) ========== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: var(--nav-height);
+      padding-bottom: env(safe-area-inset-bottom, 0);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      z-index: 200;
+    }
+    .bottom-nav-inner {
+      display: flex;
+      max-width: 500px;
+      width: 100%;
+    }
+    .nav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 4px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: inherit;
+      color: var(--text-tertiary);
+      transition: color 0.2s;
+      position: relative;
+    }
+    .nav-item.active { color: var(--green); }
+    .nav-item .nav-icon { font-size: 22px; line-height: 1; }
+    .nav-item .nav-label { font-size: 10px; font-weight: 700; letter-spacing: 0.3px; }
+    .nav-item.active::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 32px;
+      height: 3px;
+      background: var(--green);
+      border-radius: 0 0 3px 3px;
+    }
+    .nav-badge {
+      position: absolute;
+      top: 4px;
+      right: calc(50% - 20px);
+      background: var(--red);
+      color: white;
+      font-size: 9px;
+      font-weight: 800;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 4px;
+    }
+    .nav-badge:empty { display: none; }
+
+    /* ========== PAGES ========== */
+    .page {
+      display: none;
+      min-height: 100dvh;
+      padding-bottom: calc(var(--nav-height) + 20px + env(safe-area-inset-bottom, 0));
+    }
+    .page.active { display: block; }
+
+    /* ========== PAGE HEADER ========== */
+    .page-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--header-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 16px 20px 12px;
+    }
+    .page-header-row {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .page-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+    .header-actions { display: flex; gap: 8px; }
+
+    .btn-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      transition: all 0.15s;
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-xs);
+    }
+    .btn-icon:hover { background: var(--surface-hover); color: var(--text); }
+
+    .page-body {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ========== SEARCH BAR ========== */
+    .search-bar {
+      position: relative;
+      margin-bottom: 16px;
+    }
+    .search-bar input {
+      width: 100%;
+      padding: 12px 14px 12px 40px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+    .search-bar input:focus { border-color: var(--green); }
+    .search-bar input::placeholder { color: var(--text-tertiary); }
+    .search-bar .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 15px;
+      color: var(--text-tertiary);
+      pointer-events: none;
+    }
+
+    /* ========== CATEGORY CHIPS ========== */
+    .cat-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      margin: 0 -20px;
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+    .cat-chips::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      flex-shrink: 0;
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .cat-chip:hover { border-color: var(--green); color: var(--text); }
+    .cat-chip.active {
+      background: var(--green);
+      color: white;
+      border-color: var(--green);
+    }
+
+    /* ========== CATALOG ITEM CARD ========== */
+    .catalog-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .cat-item {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.2s;
+      cursor: default;
+      animation: fadeSlideIn 0.25s ease-out both;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .cat-item:hover { box-shadow: var(--shadow-sm); border-color: var(--green-border); }
+    .cat-item-emoji {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-xs);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .cat-item-info { flex: 1; min-width: 0; }
+    .cat-item-name {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cat-item-cat {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+    .cat-item-actions { display: flex; gap: 6px; }
+    .cat-item-actions button {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+      color: var(--text-secondary);
+    }
+    .cat-item-actions .btn-delete:hover { background: var(--red-bg); color: var(--red); border-color: var(--red); }
+    .cat-item-actions .btn-edit:hover { background: var(--blue-bg); color: var(--blue); border-color: var(--blue); }
+
+    /* ========== ADD ITEM SECTION ========== */
+    .add-section {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+    .add-section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+    }
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+    .add-row input, .add-row select {
+      flex: 1;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-xs);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .add-row input:focus, .add-row select:focus { border-color: var(--green); }
+    .add-row input::placeholder { color: var(--text-tertiary); }
+    .add-row .select-cat { max-width: 140px; color: var(--text); }
+    .btn-add {
+      padding: 11px 18px;
+      border-radius: var(--radius-xs);
+      border: none;
+      background: var(--green);
+      color: white;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(22,163,74,0.25);
+    }
+    .btn-add:hover { background: #15803D; transform: translateY(-1px); }
+
+    /* ========== SHOPPING LIST PAGE ========== */
+    .list-stats {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .list-stat {
+      flex: 1;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      text-align: center;
+    }
+    .list-stat .val {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .list-stat .val.green { color: var(--green); }
+    .list-stat .val.orange { color: var(--orange); }
+    .list-stat .lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+    }
+
+    .progress-bar-wrap {
+      height: 6px;
+      background: var(--surface-alt);
+      border-radius: 3px;
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--green);
+      border-radius: 3px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    /* Shopping list items */
+    .shop-category { margin-bottom: 14px; }
+    .shop-cat-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+    }
+    .shop-cat-emoji { font-size: 16px; }
+    .shop-cat-name {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-tertiary);
+    }
+    .shop-cat-line { flex: 1; height: 1px; background: var(--border-light); }
+    .shop-items { display: flex; flex-direction: column; gap: 4px; }
+
+    .shop-item {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.25s;
+      cursor: pointer;
+    }
+    .shop-item:hover { box-shadow: var(--shadow-xs); }
+    .shop-item.bought {
+      opacity: 0.45;
+      border-color: var(--green-border);
+      background: var(--green-bg);
+    }
+    .shop-item.bought .shop-item-name { text-decoration: line-through; }
+
+    .shop-check {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .shop-item:hover .shop-check { border-color: var(--green); }
+    .shop-item.bought .shop-check {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .shop-item.bought .shop-check::after {
+      content: '✓';
+      color: white;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .shop-item-name { font-size: 15px; font-weight: 600; flex: 1; }
+
+    /* Quantity controls */
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .qty-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      transition: all 0.15s;
+      line-height: 1;
+      padding: 0;
+    }
+    .qty-btn:hover { background: var(--green); color: white; border-color: var(--green); }
+    .qty-value {
+      font-size: 13px;
+      font-weight: 800;
+      min-width: 22px;
+      text-align: center;
+      color: var(--text);
+    }
+
+    .shop-item-remove {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .shop-item:hover .shop-item-remove { opacity: 1; }
+    .shop-item-remove:hover { background: var(--red-bg); color: var(--red); }
+
+    /* Select items overlay */
+    .select-overlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 300;
+      display: none;
+      flex-direction: column;
+    }
+    .select-overlay.show { display: flex; }
+    .select-header {
+      padding: 16px 20px;
+      background: var(--select-header-bg);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .select-header h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 800;
+    }
+    .select-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      max-width: 560px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .select-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 16px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .select-item:hover { border-color: var(--green); }
+    .select-item.selected {
+      border-color: var(--green);
+      background: var(--green-bg);
+    }
+    .select-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .select-item.selected .select-check {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .select-item.selected .select-check::after {
+      content: '✓';
+      color: white;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .select-item-name { font-size: 14px; font-weight: 600; flex: 1; }
+    .select-item-cat { font-size: 11px; color: var(--text-tertiary); font-weight: 600; }
+
+    .select-footer {
+      padding: 14px 20px;
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .btn-lg {
+      padding: 14px 28px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s;
+    }
+    .btn-lg.primary {
+      background: var(--green);
+      color: white;
+      box-shadow: 0 2px 8px rgba(22,163,74,0.25);
+      flex: 1;
+      max-width: 300px;
+    }
+    .btn-lg.primary:hover { background: #15803D; }
+    .btn-lg.secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    /* ========== HISTORY PAGE ========== */
+    .history-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .history-card:hover { box-shadow: var(--shadow-sm); }
+    .history-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .history-date {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .history-count {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      font-weight: 600;
+    }
+    .history-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .history-tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .history-detail {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+    }
+    .history-card.expanded .history-detail { display: block; }
+    .history-detail-item {
+      font-size: 13px;
+      padding: 4px 0;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-finish {
+      padding: 14px 24px;
+      border-radius: var(--radius-sm);
+      background: var(--green);
+      color: white;
+      border: none;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 12px;
+      box-shadow: 0 2px 8px rgba(22,163,74,0.25);
+      transition: all 0.15s;
+    }
+    .btn-finish:hover { background: #15803D; }
+
+    /* ========== EMPTY STATES ========== */
+    .empty {
+      text-align: center;
+      padding: 48px 24px;
+    }
+    .empty .em-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+    .empty p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+    .empty .btn-lg { margin-top: 16px; display: inline-block; }
+
+    /* ========== TOAST ========== */
+    .toast {
+      position: fixed;
+      bottom: calc(var(--nav-height) + 16px + env(safe-area-inset-bottom, 0));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 20px;
+      border-radius: var(--radius-xs);
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 400;
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ========== UNDO TOAST ========== */
+    .undo-toast {
+      position: fixed;
+      bottom: calc(var(--nav-height) + 60px + env(safe-area-inset-bottom, 0));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1C1917;
+      color: #F5F3EE;
+      padding: 10px 14px 10px 18px;
+      border-radius: var(--radius-xs);
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 401;
+      opacity: 0;
+      transition: all 0.3s;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      white-space: nowrap;
+      box-shadow: var(--shadow-md);
+    }
+    .undo-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .undo-btn {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #F5F3EE;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+    .undo-btn:hover { background: rgba(255,255,255,0.28); }
+
+    /* ========== SECTION HEADERS ========== */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+      margin-top: 20px;
+    }
+    .section-label:first-child { margin-top: 0; }
+
+    /* ========== MODAL ========== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 600;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 24px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: var(--shadow-lg);
+      animation: fadeSlideIn 0.2s ease-out both;
+    }
+    .modal-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+    .modal-field { margin-bottom: 12px; }
+    .modal-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .modal-field input, .modal-field select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-xs);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+    .modal-field input:focus, .modal-field select:focus { border-color: var(--green); }
+    .modal-field input::placeholder { color: var(--text-tertiary); }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .btn-modal-cancel {
+      flex: 1;
+      padding: 11px;
+      border-radius: var(--radius-xs);
+      border: 1.5px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-modal-cancel:hover { border-color: var(--text-secondary); }
+    .btn-modal-save {
+      flex: 2;
+      padding: 11px;
+      border-radius: var(--radius-xs);
+      border: none;
+      background: var(--green);
+      color: white;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: 0 2px 8px rgba(22,163,74,0.25);
+    }
+    .btn-modal-save:hover { background: #15803D; }
+
+    /* Category modal specifics */
+    .cat-modal-list { max-height: 260px; overflow-y: auto; }
+    .cat-modal-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .cat-modal-item:last-child { border-bottom: none; }
+    .cat-modal-emoji { font-size: 20px; width: 28px; text-align: center; }
+    .cat-modal-name { flex: 1; font-size: 14px; font-weight: 600; }
+    .cat-modal-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-tertiary);
+      font-size: 14px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      transition: all 0.15s;
+    }
+    .cat-modal-del:hover { color: var(--red); background: var(--red-bg); }
+    .cat-modal-add-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .cat-modal-add-row input {
+      flex: 1;
+      padding: 9px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-xs);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+    .cat-modal-add-row input:focus { border-color: var(--green); }
+    .cat-modal-add-row input::placeholder { color: var(--text-tertiary); }
+    .cat-modal-emoji-input { max-width: 60px; text-align: center; }
+    .btn-cat-add {
+      padding: 9px 14px;
+      border-radius: var(--radius-xs);
+      border: none;
+      background: var(--green);
+      color: white;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .btn-cat-add:hover { background: #15803D; }
+    .cat-modal-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+    .cat-modal-builtin-note {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    /* ========== SUGGESTIONS MODAL ========== */
+    .sug-modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 10px;
+    }
+    .sug-count {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .sug-toggle-all {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .sug-toggle-all:hover { text-decoration: underline; }
+    .sug-modal-body {
+      max-height: 58vh;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .sug-cat-section { margin-bottom: 18px; }
+    .sug-cat-header {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+    .sug-cat-emoji { font-size: 16px; }
+    .sug-cat-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-secondary);
+    }
+    .sug-cat-line { flex: 1; height: 1px; background: var(--border-light); }
+    .sug-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sug-chip {
+      padding: 6px 13px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text-secondary);
+      user-select: none;
+      line-height: 1.3;
+    }
+    .sug-chip:hover { border-color: var(--green); color: var(--text); }
+    .sug-chip.selected {
+      background: var(--green);
+      border-color: var(--green);
+      color: white;
+    }
+    .sug-chip.exists {
+      opacity: 0.38;
+      cursor: default;
+      text-decoration: line-through;
+    }
+    .sug-chip.exists:hover { border-color: var(--border); color: var(--text-secondary); }
+
+    /* Responsive */
+    @media (max-width: 380px) {
+      .page-title { font-size: 24px; }
+      .add-row { flex-wrap: wrap; }
+      .add-row .select-cat { max-width: 100%; }
+      .qty-controls { gap: 2px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Dark mode toggle (fixed, always visible) -->
+  <button class="dark-toggle" id="darkToggle" onclick="toggleDarkMode()" aria-label="Alternar modo escuro" title="Modo escuro">🌙</button>
+
+  <!-- ===== PAGE: CATÁLOGO ===== -->
+  <div class="page active" id="pageCatalog" role="main" aria-label="Catálogo">
+    <div class="page-header">
+      <div class="page-header-row">
+        <div>
+          <div class="page-title">Catálogo</div>
+          <div class="page-subtitle" id="catalogSubtitle">Seus itens cadastrados</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-icon" onclick="openSuggestionsModal()" title="Sugestões de itens" aria-label="Sugestões de itens comuns">💡</button>
+          <button class="btn-icon" onclick="openCatModal()" title="Gerenciar categorias" aria-label="Gerenciar categorias">🏷️</button>
+          <button class="btn-icon" onclick="triggerImport()" title="Importar dados" aria-label="Importar dados">📥</button>
+          <button class="btn-icon" onclick="exportData()" title="Exportar dados" aria-label="Exportar dados">📤</button>
+        </div>
+      </div>
+    </div>
+    <div class="page-body">
+      <!-- Add new item -->
+      <div class="add-section">
+        <div class="add-section-title">＋ Novo item</div>
+        <div class="add-row">
+          <input type="text" id="newItemName" placeholder="Nome do item" maxlength="80"
+                 onkeydown="if(event.key==='Enter')addCatalogItem()"
+                 aria-label="Nome do novo item">
+          <select class="select-cat" id="newItemCat" aria-label="Categoria do novo item"></select>
+          <button class="btn-add" onclick="addCatalogItem()" aria-label="Adicionar item ao catálogo">Adicionar</button>
+        </div>
+      </div>
+
+      <!-- Search & filter -->
+      <div class="search-bar">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="text" id="catalogSearch" placeholder="Buscar item..."
+               oninput="debouncedSearch()" aria-label="Buscar item no catálogo">
+      </div>
+      <div class="cat-chips" id="catChips" role="group" aria-label="Filtrar por categoria"></div>
+
+      <!-- Items -->
+      <div id="catalogList" class="catalog-grid" aria-live="polite"></div>
+      <div class="empty" id="catalogEmpty" style="display:none" role="status">
+        <div class="em-icon" aria-hidden="true">📝</div>
+        <h3>Nenhum item cadastrado</h3>
+        <p>Comece adicionando os itens que você costuma comprar no mercado.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: LISTA DE COMPRAS ===== -->
+  <div class="page" id="pageList" role="main" aria-label="Lista de compras">
+    <div class="page-header">
+      <div class="page-header-row">
+        <div>
+          <div class="page-title">Compras</div>
+          <div class="page-subtitle" id="listSubtitle">Monte e use sua lista</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-icon" onclick="clearShoppingList()" title="Limpar lista" aria-label="Limpar lista de compras">🗑️</button>
+          <button class="btn-icon" onclick="shareWhatsApp()" title="Compartilhar no WhatsApp" aria-label="Compartilhar lista no WhatsApp">📤</button>
+          <button class="btn-icon" onclick="openSelectOverlay()" title="Adicionar itens do catálogo" aria-label="Adicionar itens do catálogo">＋</button>
+        </div>
+      </div>
+    </div>
+    <div class="page-body">
+      <div id="listContent" aria-live="polite"></div>
+      <div class="empty" id="listEmpty" style="display:none" role="status">
+        <div class="em-icon" aria-hidden="true">🛒</div>
+        <h3>Lista vazia</h3>
+        <p>Adicione itens do seu catálogo para montar a lista de compras.</p>
+        <button class="btn-lg primary" onclick="openSelectOverlay()">Montar lista</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAGE: HISTÓRICO ===== -->
+  <div class="page" id="pageHistory" role="main" aria-label="Histórico">
+    <div class="page-header">
+      <div class="page-header-row">
+        <div>
+          <div class="page-title">Histórico</div>
+          <div class="page-subtitle" id="historySubtitle">Compras anteriores</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-icon" onclick="confirmClearHistory()" title="Limpar histórico" aria-label="Limpar histórico" style="color:var(--red)">🗑️</button>
+        </div>
+      </div>
+    </div>
+    <div class="page-body">
+      <div id="historyList" aria-live="polite"></div>
+      <div class="empty" id="historyEmpty" style="display:none" role="status">
+        <div class="em-icon" aria-hidden="true">📜</div>
+        <h3>Sem histórico</h3>
+        <p>Quando finalizar uma compra, ela aparecerá aqui.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SELECT OVERLAY ===== -->
+  <div class="select-overlay" id="selectOverlay" role="dialog" aria-modal="true" aria-label="Selecionar itens">
+    <div class="select-header">
+      <h2>Selecionar itens</h2>
+      <button class="btn-icon" onclick="closeSelectOverlay()" aria-label="Fechar">✕</button>
+    </div>
+    <div class="select-body" id="selectBody"></div>
+    <div class="select-footer">
+      <button class="btn-lg secondary" onclick="closeSelectOverlay()">Cancelar</button>
+      <button class="btn-lg primary" onclick="confirmSelection()">Adicionar selecionados</button>
+    </div>
+  </div>
+
+  <!-- ===== EDIT ITEM MODAL ===== -->
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-label="Editar item">
+    <div class="modal-box">
+      <div class="modal-title">Editar item</div>
+      <div class="modal-field">
+        <label for="editItemName">Nome</label>
+        <input type="text" id="editItemName" placeholder="Nome do item" maxlength="80"
+               onkeydown="if(event.key==='Enter')saveEditItem()" aria-label="Nome do item">
+      </div>
+      <div class="modal-field">
+        <label for="editItemCat">Categoria</label>
+        <select id="editItemCat" aria-label="Categoria do item"></select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-modal-cancel" onclick="closeEditModal()">Cancelar</button>
+        <button class="btn-modal-save" onclick="saveEditItem()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CATEGORY MANAGEMENT MODAL ===== -->
+  <div class="modal-backdrop" id="catModal" role="dialog" aria-modal="true" aria-label="Gerenciar categorias">
+    <div class="modal-box">
+      <div class="modal-title">Categorias</div>
+
+      <div class="cat-modal-builtin-note">Categorias personalizadas</div>
+      <div class="cat-modal-list" id="customCatList"></div>
+
+      <div class="cat-modal-divider"></div>
+
+      <div style="font-size:12px;font-weight:700;color:var(--text-secondary);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px">Nova categoria</div>
+      <div class="cat-modal-add-row">
+        <input type="text" id="newCatEmoji" placeholder="😀" class="cat-modal-emoji-input"
+               maxlength="4" aria-label="Emoji da categoria">
+        <input type="text" id="newCatName" placeholder="Nome da categoria" maxlength="25"
+               onkeydown="if(event.key==='Enter')addCustomCat()" aria-label="Nome da categoria">
+        <button class="btn-cat-add" onclick="addCustomCat()">Criar</button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-modal-cancel" style="flex:1" onclick="closeCatModal()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SUGGESTIONS MODAL ===== -->
+  <div class="modal-backdrop" id="sugModal" role="dialog" aria-modal="true" aria-label="Sugestões de itens">
+    <div class="modal-box" style="max-width:520px">
+      <div class="modal-title">Sugestões de itens</div>
+      <div class="sug-modal-top">
+        <span class="sug-count" id="sugCount">0 selecionados</span>
+        <button class="sug-toggle-all" onclick="toggleAllSuggestions()" id="sugToggleBtn">Selecionar todos</button>
+      </div>
+      <div class="sug-modal-body" id="sugBody"></div>
+      <div class="modal-actions">
+        <button class="btn-modal-cancel" onclick="closeSuggestionsModal()">Cancelar</button>
+        <button class="btn-modal-save" onclick="addSuggestedItems()" id="sugAddBtn">Adicionar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BOTTOM NAV ===== -->
+  <nav class="bottom-nav" role="navigation" aria-label="Navegação principal">
+    <div class="bottom-nav-inner">
+      <button class="nav-item active" data-page="pageCatalog" onclick="goToPage('pageCatalog')"
+              aria-label="Catálogo" aria-current="page">
+        <span class="nav-icon" aria-hidden="true">📋</span>
+        <span class="nav-label">CATÁLOGO</span>
+      </button>
+      <button class="nav-item" data-page="pageList" onclick="goToPage('pageList')"
+              aria-label="Lista de compras">
+        <span class="nav-icon" aria-hidden="true">🛒</span>
+        <span class="nav-label">COMPRAS</span>
+        <span class="nav-badge" id="listBadge" aria-label="itens restantes"></span>
+      </button>
+      <button class="nav-item" data-page="pageHistory" onclick="goToPage('pageHistory')"
+              aria-label="Histórico">
+        <span class="nav-icon" aria-hidden="true">📜</span>
+        <span class="nav-label">HISTÓRICO</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Hidden file input for import -->
+  <input type="file" id="importInput" accept=".json" style="display:none" onchange="importData(event)">
+
+  <!-- Undo Toast -->
+  <div class="undo-toast" id="undoToast" role="alert" aria-live="assertive">
+    <span id="undoToastMsg"></span>
+    <button class="undo-btn" onclick="doUndo()" aria-label="Desfazer última ação">Desfazer</button>
+  </div>
+
+  <script>
+    // ===========================
+    //    HELPER FUNCTIONS
+    // ===========================
+
+    // Escape HTML to prevent XSS
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Debounce: delays function call until user stops typing
+    function debounce(fn, ms) {
+      let t;
+      return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+    }
+
+    // Get category data (falls back to "outros")
+    function getCat(cat) {
+      return CATEGORIES[cat] || CATEGORIES['outros'];
+    }
+
+    // Generate unique ID
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    // ===========================
+    //     BUILT-IN CATEGORIES
+    // ===========================
+    const BUILTIN_CATEGORIES = {
+      'laticínios':      { emoji: '🥛', bg: '#FEF3C7' },
+      'padaria':         { emoji: '🍞', bg: '#FDE68A' },
+      'hortifruti':      { emoji: '🥬', bg: '#D9F99D' },
+      'carnes':          { emoji: '🥩', bg: '#FECACA' },
+      'bebidas':         { emoji: '🥤', bg: '#BFDBFE' },
+      'limpeza':         { emoji: '🧹', bg: '#E0E7FF' },
+      'higiene':         { emoji: '🧴', bg: '#DDD6FE' },
+      'mercearia':       { emoji: '🏪', bg: '#FED7AA' },
+      'congelados':      { emoji: '🧊', bg: '#BAE6FD' },
+      'temperos':        { emoji: '🌿', bg: '#BBF7D0' },
+      'grãos e cereais': { emoji: '🌾', bg: '#FEF08A' },
+      'frios':           { emoji: '🧀', bg: '#FECDD3' },
+      'doces e snacks':  { emoji: '🍫', bg: '#E9D5FF' },
+      'pet':             { emoji: '🐾', bg: '#FBCFE8' },
+      'outros':          { emoji: '📦', bg: '#E5E7EB' },
+    };
+
+    // ===========================
+    //           STATE
+    // ===========================
+    let customCategories = {};
+    let CATEGORIES = {};
+    let catalog = [];
+    let shoppingList = [];
+    let history = [];
+    let activeCatFilter = 'todos';
+    let tempSelection = new Set();
+    let darkMode = false;
+    let editingItemId = null;
+    let undoFn = null;
+    let undoTimer = null;
+
+    // Debounced search handler
+    const debouncedSearch = debounce(renderCatalog, 300);
+
+    // ===========================
+    //        LOAD STATE
+    // ===========================
+    function loadState() {
+      try { catalog = JSON.parse(localStorage.getItem('la_catalog') || '[]'); }
+      catch { catalog = []; }
+      try { shoppingList = JSON.parse(localStorage.getItem('la_shopping') || '[]'); }
+      catch { shoppingList = []; }
+      try { history = JSON.parse(localStorage.getItem('la_history') || '[]'); }
+      catch { history = []; }
+      try { customCategories = JSON.parse(localStorage.getItem('la_custom_cats') || '{}'); }
+      catch { customCategories = {}; }
+      try { darkMode = localStorage.getItem('la_dark') === '1'; }
+      catch { darkMode = false; }
+
+      // Ensure arrays are valid
+      if (!Array.isArray(catalog)) catalog = [];
+      if (!Array.isArray(shoppingList)) shoppingList = [];
+      if (!Array.isArray(history)) history = [];
+      if (typeof customCategories !== 'object' || Array.isArray(customCategories)) customCategories = {};
+
+      CATEGORIES = { ...BUILTIN_CATEGORIES, ...customCategories };
+    }
+
+    // ===========================
+    //        SAVE / LOAD
+    // ===========================
+    function save() {
+      localStorage.setItem('la_catalog', JSON.stringify(catalog));
+      localStorage.setItem('la_shopping', JSON.stringify(shoppingList));
+      localStorage.setItem('la_history', JSON.stringify(history));
+      localStorage.setItem('la_custom_cats', JSON.stringify(customCategories));
+    }
+
+    // ===========================
+    //        DARK MODE
+    // ===========================
+    function initDarkMode() {
+      if (darkMode) document.body.classList.add('dark');
+      document.getElementById('darkToggle').textContent = darkMode ? '☀️' : '🌙';
+    }
+
+    function toggleDarkMode() {
+      darkMode = !darkMode;
+      document.body.classList.toggle('dark', darkMode);
+      document.getElementById('darkToggle').textContent = darkMode ? '☀️' : '🌙';
+      localStorage.setItem('la_dark', darkMode ? '1' : '0');
+    }
+
+    // ===========================
+    //        NAVIGATION
+    // ===========================
+    function goToPage(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById(pageId).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(n => {
+        n.classList.remove('active');
+        n.removeAttribute('aria-current');
+      });
+      const activeNav = document.querySelector(`[data-page="${pageId}"]`);
+      activeNav.classList.add('active');
+      activeNav.setAttribute('aria-current', 'page');
+      window.scrollTo(0, 0);
+    }
+
+    // ===========================
+    //   CATALOG - CATEGORIES
+    // ===========================
+    function populateCatSelect(selectId, selectedValue) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      sel.innerHTML = '';
+      Object.keys(CATEGORIES).sort().forEach(cat => {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = CATEGORIES[cat].emoji + ' ' + cat.charAt(0).toUpperCase() + cat.slice(1);
+        if (selectedValue && cat === selectedValue) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    // ===========================
+    //   CATALOG - ADD / DELETE / EDIT
+    // ===========================
+    function addCatalogItem() {
+      const nameEl = document.getElementById('newItemName');
+      const catEl = document.getElementById('newItemCat');
+      const name = nameEl.value.trim();
+      if (!name) { nameEl.focus(); return; }
+
+      if (catalog.some(i => i.name.toLowerCase() === name.toLowerCase())) {
+        showToast('Item já cadastrado');
+        return;
+      }
+
+      catalog.push({
+        id: generateId(),
+        name: name,
+        category: catEl.value,
+      });
+      nameEl.value = '';
+      nameEl.focus();
+      save();
+      renderCatalog();
+      showToast('✓ Item cadastrado');
+    }
+
+    function deleteCatalogItem(id) {
+      const idx = catalog.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const deletedItem = { ...catalog[idx] };
+      const deletedListItem = shoppingList.find(i => i.catalogId === id);
+      const listIdx = shoppingList.findIndex(i => i.catalogId === id);
+
+      catalog.splice(idx, 1);
+      shoppingList = shoppingList.filter(i => i.catalogId !== id);
+      save();
+      renderCatalog();
+      renderShoppingList();
+      updateBadge();
+
+      showUndoToast(`"${deletedItem.name}" removido`, () => {
+        catalog.splice(idx, 0, deletedItem);
+        if (deletedListItem) shoppingList.splice(Math.min(listIdx, shoppingList.length), 0, deletedListItem);
+        save();
+        renderCatalog();
+        renderShoppingList();
+        updateBadge();
+        showToast('✓ Desfeito');
+      });
+    }
+
+    function editCatalogItem(id) {
+      const item = catalog.find(i => i.id === id);
+      if (!item) return;
+      editingItemId = id;
+      document.getElementById('editItemName').value = item.name;
+      populateCatSelect('editItemCat', item.category);
+      document.getElementById('editModal').classList.add('show');
+      setTimeout(() => document.getElementById('editItemName').focus(), 50);
+    }
+
+    function saveEditItem() {
+      const nameEl = document.getElementById('editItemName');
+      const catEl = document.getElementById('editItemCat');
+      const name = nameEl.value.trim();
+      if (!name) { nameEl.focus(); return; }
+
+      const item = catalog.find(i => i.id === editingItemId);
+      if (!item) return;
+
+      if (catalog.some(i => i.id !== editingItemId && i.name.toLowerCase() === name.toLowerCase())) {
+        showToast('Já existe um item com esse nome');
+        return;
+      }
+
+      item.name = name;
+      item.category = catEl.value;
+
+      // Sync shopping list
+      shoppingList.forEach(s => {
+        if (s.catalogId === editingItemId) {
+          s.name = name;
+          s.category = catEl.value;
+        }
+      });
+
+      save();
+      closeEditModal();
+      renderCatalog();
+      renderShoppingList();
+      showToast('✓ Item atualizado');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('show');
+      editingItemId = null;
+    }
+
+    // Close modal on backdrop click
+    document.getElementById('editModal').addEventListener('click', function(e) {
+      if (e.target === this) closeEditModal();
+    });
+
+    // ===========================
+    //   CATALOG - RENDER
+    // ===========================
+    function renderCatChips() {
+      const container = document.getElementById('catChips');
+      const usedCats = [...new Set(catalog.map(i => i.category))];
+
+      let html = `<button class="cat-chip ${activeCatFilter === 'todos' ? 'active' : ''}" onclick="filterCat('todos')" aria-pressed="${activeCatFilter === 'todos'}">Todos</button>`;
+      usedCats.sort().forEach(cat => {
+        const c = getCat(cat);
+        const isActive = activeCatFilter === cat;
+        html += `<button class="cat-chip ${isActive ? 'active' : ''}" onclick="filterCat('${esc(cat)}')" aria-pressed="${isActive}">${esc(c.emoji)} ${esc(cat.charAt(0).toUpperCase() + cat.slice(1))}</button>`;
+      });
+      container.innerHTML = html;
+    }
+
+    function filterCat(cat) {
+      activeCatFilter = cat;
+      renderCatalog();
+    }
+
+    function renderCatalog() {
+      const search = document.getElementById('catalogSearch').value.toLowerCase();
+      let filtered = catalog.filter(i => {
+        const matchSearch = !search || i.name.toLowerCase().includes(search);
+        const matchCat = activeCatFilter === 'todos' || i.category === activeCatFilter;
+        return matchSearch && matchCat;
+      });
+
+      renderCatChips();
+
+      const container = document.getElementById('catalogList');
+      const empty = document.getElementById('catalogEmpty');
+      const subtitle = document.getElementById('catalogSubtitle');
+      subtitle.textContent = `${catalog.length} item(ns) cadastrado(s)`;
+
+      if (catalog.length === 0) {
+        container.innerHTML = '';
+        empty.style.display = 'block';
+        empty.querySelector('h3').textContent = 'Nenhum item cadastrado';
+        empty.querySelector('p').textContent = 'Comece adicionando os itens que você costuma comprar no mercado.';
+        return;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        empty.style.display = 'block';
+        empty.querySelector('h3').textContent = 'Nenhum resultado';
+        empty.querySelector('p').textContent = 'Tente outra busca ou filtro.';
+        return;
+      }
+      empty.style.display = 'none';
+
+      // Group by category
+      const groups = {};
+      filtered.forEach(item => {
+        const cat = item.category || 'outros';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push(item);
+      });
+
+      let html = '';
+      Object.keys(groups).sort().forEach(cat => {
+        const c = getCat(cat);
+        groups[cat].forEach((item, i) => {
+          html += `
+            <div class="cat-item" style="animation-delay:${i * 0.03}s" role="listitem">
+              <div class="cat-item-emoji" style="background:${esc(c.bg)}" aria-hidden="true">${esc(c.emoji)}</div>
+              <div class="cat-item-info">
+                <div class="cat-item-name">${esc(item.name)}</div>
+                <div class="cat-item-cat">${esc(cat)}</div>
+              </div>
+              <div class="cat-item-actions">
+                <button class="btn-edit" onclick="editCatalogItem('${item.id}')" title="Editar" aria-label="Editar ${esc(item.name)}">✏️</button>
+                <button class="btn-delete" onclick="deleteCatalogItem('${item.id}')" title="Remover" aria-label="Remover ${esc(item.name)}">✕</button>
+              </div>
+            </div>`;
+        });
+      });
+      container.innerHTML = html;
+    }
+
+    // ===========================
+    //   CUSTOM CATEGORIES
+    // ===========================
+    function openCatModal() {
+      renderCatModal();
+      document.getElementById('catModal').classList.add('show');
+    }
+
+    function closeCatModal() {
+      document.getElementById('catModal').classList.remove('show');
+    }
+
+    document.getElementById('catModal').addEventListener('click', function(e) {
+      if (e.target === this) closeCatModal();
+    });
+
+    function renderCatModal() {
+      const list = document.getElementById('customCatList');
+      const entries = Object.entries(customCategories);
+
+      if (entries.length === 0) {
+        list.innerHTML = '<p style="color:var(--text-tertiary);font-size:13px;text-align:center;padding:12px 0">Nenhuma categoria personalizada ainda</p>';
+        return;
+      }
+
+      list.innerHTML = entries.map(([key, val]) => `
+        <div class="cat-modal-item">
+          <span class="cat-modal-emoji" aria-hidden="true">${esc(val.emoji)}</span>
+          <span class="cat-modal-name">${esc(key.charAt(0).toUpperCase() + key.slice(1))}</span>
+          <button class="cat-modal-del" onclick="deleteCustomCat('${esc(key)}')" aria-label="Remover categoria ${esc(key)}">✕</button>
+        </div>`).join('');
+    }
+
+    function addCustomCat() {
+      const nameEl = document.getElementById('newCatName');
+      const emojiEl = document.getElementById('newCatEmoji');
+      const name = nameEl.value.trim().toLowerCase();
+      if (!name) { nameEl.focus(); return; }
+
+      // Validate: only letters, numbers, spaces, accented chars
+      if (!/^[\p{L}\p{N}\s]+$/u.test(name)) {
+        showToast('Use apenas letras, números e espaços');
+        return;
+      }
+      if (name.length > 25) {
+        showToast('Nome muito longo (máx 25 caracteres)');
+        return;
+      }
+      if (BUILTIN_CATEGORIES[name] || customCategories[name]) {
+        showToast('Categoria já existe');
+        return;
+      }
+
+      const emoji = emojiEl.value.trim() || '📌';
+      customCategories[name] = { emoji, bg: '#F3F4F6' };
+      CATEGORIES = { ...BUILTIN_CATEGORIES, ...customCategories };
+
+      nameEl.value = '';
+      emojiEl.value = '';
+      save();
+      populateCatSelect('newItemCat');
+      renderCatModal();
+      showToast('✓ Categoria criada');
+    }
+
+    function deleteCustomCat(name) {
+      if (!customCategories[name]) return;
+      // Move items using this category to 'outros'
+      catalog.forEach(i => { if (i.category === name) i.category = 'outros'; });
+      shoppingList.forEach(i => { if (i.category === name) i.category = 'outros'; });
+      delete customCategories[name];
+      CATEGORIES = { ...BUILTIN_CATEGORIES, ...customCategories };
+      save();
+      renderCatModal();
+      renderCatalog();
+      renderShoppingList();
+      populateCatSelect('newItemCat');
+      showToast('Categoria removida');
+    }
+
+    // ===========================
+    //      SELECT OVERLAY
+    // ===========================
+    function openSelectOverlay() {
+      tempSelection = new Set(shoppingList.map(i => i.catalogId));
+      renderSelectOverlay();
+      document.getElementById('selectOverlay').classList.add('show');
+    }
+
+    function closeSelectOverlay() {
+      document.getElementById('selectOverlay').classList.remove('show');
+    }
+
+    function toggleSelectItem(id) {
+      if (tempSelection.has(id)) {
+        tempSelection.delete(id);
+      } else {
+        tempSelection.add(id);
+      }
+      renderSelectOverlay();
+    }
+
+    function renderSelectOverlay() {
+      const body = document.getElementById('selectBody');
+      if (catalog.length === 0) {
+        body.innerHTML = '<div class="empty"><div class="em-icon">📝</div><h3>Catálogo vazio</h3><p>Cadastre itens primeiro na aba Catálogo.</p></div>';
+        return;
+      }
+
+      const groups = {};
+      catalog.forEach(item => {
+        const cat = item.category || 'outros';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push(item);
+      });
+
+      let html = '';
+      Object.keys(groups).sort().forEach(cat => {
+        const c = getCat(cat);
+        html += `<div class="section-label" aria-hidden="true">${esc(c.emoji)} ${esc(cat.charAt(0).toUpperCase() + cat.slice(1))}</div>`;
+        groups[cat].forEach(item => {
+          const sel = tempSelection.has(item.id);
+          html += `
+            <div class="select-item ${sel ? 'selected' : ''}" onclick="toggleSelectItem('${item.id}')"
+                 role="checkbox" aria-checked="${sel}" aria-label="${esc(item.name)}">
+              <div class="select-check" aria-hidden="true"></div>
+              <div class="select-item-name">${esc(item.name)}</div>
+            </div>`;
+        });
+      });
+      body.innerHTML = html;
+    }
+
+    function confirmSelection() {
+      const newList = [];
+      tempSelection.forEach(id => {
+        const existing = shoppingList.find(i => i.catalogId === id);
+        if (existing) {
+          newList.push(existing); // keep bought state and qty
+        } else {
+          const catItem = catalog.find(c => c.id === id);
+          if (catItem) {
+            newList.push({
+              catalogId: catItem.id,
+              name: catItem.name,
+              category: catItem.category,
+              bought: false,
+              qty: 1,
+            });
+          }
+        }
+      });
+      shoppingList = newList;
+      save();
+      closeSelectOverlay();
+      renderShoppingList();
+      updateBadge();
+      showToast(`${shoppingList.length} item(ns) na lista`);
+    }
+
+    // ===========================
+    //      SHOPPING LIST
+    // ===========================
+    function toggleBought(catalogId) {
+      const item = shoppingList.find(i => i.catalogId === catalogId);
+      if (item) {
+        item.bought = !item.bought;
+        save();
+        renderShoppingList();
+      }
+    }
+
+    function changeQty(catalogId, delta) {
+      const item = shoppingList.find(i => i.catalogId === catalogId);
+      if (item) {
+        item.qty = Math.max(1, (item.qty || 1) + delta);
+        save();
+        renderShoppingList();
+      }
+    }
+
+    function removeFromList(catalogId) {
+      const idx = shoppingList.findIndex(i => i.catalogId === catalogId);
+      if (idx === -1) return;
+      const deletedItem = { ...shoppingList[idx] };
+
+      shoppingList.splice(idx, 1);
+      save();
+      renderShoppingList();
+      updateBadge();
+
+      showUndoToast(`"${deletedItem.name}" removido da lista`, () => {
+        shoppingList.splice(Math.min(idx, shoppingList.length), 0, deletedItem);
+        save();
+        renderShoppingList();
+        updateBadge();
+        showToast('✓ Desfeito');
+      });
+    }
+
+    function clearShoppingList() {
+      if (shoppingList.length === 0) return;
+      if (confirm('Limpar toda a lista de compras?')) {
+        const backup = [...shoppingList];
+        shoppingList = [];
+        save();
+        renderShoppingList();
+        updateBadge();
+        showUndoToast('Lista limpa', () => {
+          shoppingList = backup;
+          save();
+          renderShoppingList();
+          updateBadge();
+          showToast('✓ Desfeito');
+        });
+      }
+    }
+
+    function renderShoppingList() {
+      const container = document.getElementById('listContent');
+      const empty = document.getElementById('listEmpty');
+      const subtitle = document.getElementById('listSubtitle');
+
+      if (shoppingList.length === 0) {
+        container.innerHTML = '';
+        empty.style.display = 'block';
+        subtitle.textContent = 'Monte e use sua lista';
+        return;
+      }
+      empty.style.display = 'none';
+
+      const total = shoppingList.length;
+      const bought = shoppingList.filter(i => i.bought).length;
+      const remaining = total - bought;
+      const pct = total > 0 ? Math.round((bought / total) * 100) : 0;
+      subtitle.textContent = `${remaining} item(ns) faltando`;
+
+      let html = `
+        <div class="list-stats" role="group" aria-label="Estatísticas da lista">
+          <div class="list-stat">
+            <div class="val green" aria-label="${total} itens no total">${total}</div>
+            <div class="lbl">Total</div>
+          </div>
+          <div class="list-stat">
+            <div class="val green" aria-label="${bought} itens pegos">${bought}</div>
+            <div class="lbl">Pegos</div>
+          </div>
+          <div class="list-stat">
+            <div class="val orange" aria-label="${remaining} itens faltando">${remaining}</div>
+            <div class="lbl">Faltam</div>
+          </div>
+        </div>
+        <div class="progress-bar-wrap" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${pct}% concluído">
+          <div class="progress-bar-fill" style="width:${pct}%"></div>
+        </div>
+      `;
+
+      // Group by category, unchecked categories first
+      const groups = {};
+      shoppingList.forEach(item => {
+        const cat = item.category || 'outros';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push(item);
+      });
+
+      const sortedCats = Object.keys(groups).sort((a, b) => {
+        const aAllBought = groups[a].every(i => i.bought);
+        const bAllBought = groups[b].every(i => i.bought);
+        if (aAllBought !== bAllBought) return aAllBought ? 1 : -1;
+        return a.localeCompare(b);
+      });
+
+      sortedCats.forEach(cat => {
+        const c = getCat(cat);
+        const items = groups[cat].sort((a, b) => a.bought - b.bought);
+        html += `
+          <div class="shop-category">
+            <div class="shop-cat-header" aria-hidden="true">
+              <span class="shop-cat-emoji">${esc(c.emoji)}</span>
+              <span class="shop-cat-name">${esc(cat)}</span>
+              <div class="shop-cat-line"></div>
+            </div>
+            <div class="shop-items" role="list">`;
+        items.forEach(item => {
+          const qty = item.qty || 1;
+          html += `
+              <div class="shop-item ${item.bought ? 'bought' : ''}"
+                   onclick="toggleBought('${item.catalogId}')"
+                   role="listitem"
+                   aria-label="${esc(item.name)}${qty > 1 ? `, ${qty} unidades` : ''}, ${item.bought ? 'comprado' : 'não comprado'}">
+                <div class="shop-check" aria-hidden="true"></div>
+                <div class="shop-item-name">${esc(item.name)}</div>
+                <div class="qty-controls" onclick="event.stopPropagation()" aria-label="Quantidade">
+                  <button class="qty-btn" onclick="changeQty('${item.catalogId}', -1)"
+                          aria-label="Diminuir quantidade de ${esc(item.name)}">−</button>
+                  <span class="qty-value" aria-live="polite">${qty}</span>
+                  <button class="qty-btn" onclick="changeQty('${item.catalogId}', 1)"
+                          aria-label="Aumentar quantidade de ${esc(item.name)}">+</button>
+                </div>
+                <button class="shop-item-remove"
+                        onclick="event.stopPropagation();removeFromList('${item.catalogId}')"
+                        aria-label="Remover ${esc(item.name)} da lista">✕</button>
+              </div>`;
+        });
+        html += `</div></div>`;
+      });
+
+      if (bought > 0) {
+        html += `<button class="btn-finish" onclick="finishShopping()">✅ Finalizar compra</button>`;
+      }
+
+      container.innerHTML = html;
+      updateBadge();
+    }
+
+    function finishShopping() {
+      if (!confirm('Finalizar esta compra e salvar no histórico?')) return;
+
+      const entry = {
+        id: generateId(),
+        date: new Date().toISOString(),
+        items: shoppingList.map(i => ({
+          name: i.name,
+          category: i.category,
+          bought: i.bought,
+          qty: i.qty || 1,
+        })),
+      };
+      history.unshift(entry);
+      shoppingList = [];
+      save();
+      renderShoppingList();
+      renderHistory();
+      updateBadge();
+      showToast('✓ Compra salva no histórico');
+      goToPage('pageHistory');
+    }
+
+    function updateBadge() {
+      const badge = document.getElementById('listBadge');
+      const remaining = shoppingList.filter(i => !i.bought).length;
+      badge.textContent = remaining > 0 ? remaining : '';
+    }
+
+    // ===========================
+    //      SHARE WHATSAPP
+    // ===========================
+    function shareWhatsApp() {
+      if (shoppingList.length === 0) { showToast('Lista vazia'); return; }
+
+      const groups = {};
+      shoppingList.forEach(item => {
+        const cat = item.category || 'outros';
+        if (!groups[cat]) groups[cat] = [];
+        groups[cat].push(item);
+      });
+
+      let text = '🛒 *Lista de Compras*\n\n';
+      Object.keys(groups).sort().forEach(cat => {
+        const c = getCat(cat);
+        text += `${c.emoji} *${cat.charAt(0).toUpperCase() + cat.slice(1)}*\n`;
+        groups[cat].forEach(item => {
+          const check = item.bought ? '✅' : '⬜';
+          const qty = (item.qty || 1) > 1 ? ` (x${item.qty})` : '';
+          text += `  ${check} ${item.name}${qty}\n`;
+        });
+        text += '\n';
+      });
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(text.trim())}`, '_blank');
+    }
+
+    // ===========================
+    //   EXPORT / IMPORT
+    // ===========================
+    function exportData() {
+      const data = {
+        version: 2,
+        exportDate: new Date().toISOString(),
+        catalog,
+        shoppingList,
+        history,
+        customCategories,
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `listassist-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('✓ Dados exportados');
+    }
+
+    function triggerImport() {
+      document.getElementById('importInput').click();
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!Array.isArray(data.catalog)) throw new Error('Formato inválido');
+          if (!confirm('Isso substituirá todos os dados atuais. Continuar?')) return;
+
+          catalog = Array.isArray(data.catalog) ? data.catalog : [];
+          shoppingList = Array.isArray(data.shoppingList) ? data.shoppingList : [];
+          history = Array.isArray(data.history) ? data.history : [];
+          customCategories = (typeof data.customCategories === 'object' && !Array.isArray(data.customCategories))
+            ? data.customCategories : {};
+          CATEGORIES = { ...BUILTIN_CATEGORIES, ...customCategories };
+
+          save();
+          populateCatSelect('newItemCat');
+          renderCatalog();
+          renderShoppingList();
+          renderHistory();
+          updateBadge();
+          showToast('✓ Dados importados');
+        } catch {
+          showToast('Erro: arquivo inválido');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // ===========================
+    //        HISTORY
+    // ===========================
+    function renderHistory() {
+      const container = document.getElementById('historyList');
+      const empty = document.getElementById('historyEmpty');
+      const subtitle = document.getElementById('historySubtitle');
+
+      if (history.length === 0) {
+        container.innerHTML = '';
+        empty.style.display = 'block';
+        subtitle.textContent = 'Compras anteriores';
+        return;
+      }
+      empty.style.display = 'none';
+      subtitle.textContent = `${history.length} compra(s) salva(s)`;
+
+      let html = '';
+      history.forEach((entry, idx) => {
+        const d = new Date(entry.date);
+        const dateStr = d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+        const timeStr = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const boughtCount = entry.items.filter(i => i.bought).length;
+        const cats = [...new Set(entry.items.map(i => i.category))];
+
+        let detailHtml = '';
+        entry.items.forEach(item => {
+          const c = getCat(item.category);
+          const qty = (item.qty || 1) > 1 ? ` ×${item.qty}` : '';
+          detailHtml += `<div class="history-detail-item">${item.bought ? '✅' : '⬜'} ${esc(c.emoji)} ${esc(item.name)}${esc(qty)}</div>`;
+        });
+
+        html += `
+          <div class="history-card" onclick="this.classList.toggle('expanded')" role="button"
+               aria-expanded="false" aria-label="Compra de ${esc(dateStr)}">
+            <div class="history-card-header">
+              <div class="history-date">${esc(dateStr)}</div>
+              <div class="history-count">${esc(timeStr)} · ${boughtCount}/${entry.items.length} pegos</div>
+            </div>
+            <div class="history-tags">
+              ${cats.map(cat => {
+                const c = getCat(cat);
+                return `<span class="history-tag">${esc(c.emoji)} ${esc(cat)}</span>`;
+              }).join('')}
+            </div>
+            <div class="history-detail">${detailHtml}</div>
+            <div style="text-align:center;margin-top:8px">
+              <button class="btn-lg secondary" style="padding:8px 16px;font-size:12px;display:inline"
+                      onclick="event.stopPropagation();reuseHistory(${idx})"
+                      aria-label="Reusar lista de ${esc(dateStr)}">🔄 Reusar esta lista</button>
+            </div>
+          </div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    function reuseHistory(idx) {
+      const entry = history[idx];
+      if (!entry) return;
+
+      entry.items.forEach(hi => {
+        let catItem = catalog.find(c => c.name.toLowerCase() === hi.name.toLowerCase());
+        if (!catItem) {
+          catItem = {
+            id: generateId(),
+            name: hi.name,
+            category: hi.category,
+          };
+          catalog.push(catItem);
+        }
+        if (!shoppingList.some(s => s.catalogId === catItem.id)) {
+          shoppingList.push({
+            catalogId: catItem.id,
+            name: catItem.name,
+            category: catItem.category,
+            bought: false,
+            qty: hi.qty || 1,
+          });
+        }
+      });
+      save();
+      renderCatalog();
+      renderShoppingList();
+      updateBadge();
+      showToast('✓ Itens adicionados à lista');
+      goToPage('pageList');
+    }
+
+    function confirmClearHistory() {
+      if (history.length === 0) return;
+      if (confirm('Limpar todo o histórico?')) {
+        const backup = [...history];
+        history = [];
+        save();
+        renderHistory();
+        showUndoToast('Histórico limpo', () => {
+          history = backup;
+          save();
+          renderHistory();
+          showToast('✓ Desfeito');
+        });
+      }
+    }
+
+    // ===========================
+    //    TOAST & UNDO TOAST
+    // ===========================
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function showUndoToast(msg, fn) {
+      const t = document.getElementById('undoToast');
+      document.getElementById('undoToastMsg').textContent = msg;
+      t.classList.add('show');
+      clearTimeout(undoTimer);
+      undoFn = fn;
+      undoTimer = setTimeout(() => {
+        t.classList.remove('show');
+        undoFn = null;
+      }, 5000);
+    }
+
+    function doUndo() {
+      const t = document.getElementById('undoToast');
+      clearTimeout(undoTimer);
+      t.classList.remove('show');
+      if (undoFn) { undoFn(); undoFn = null; }
+    }
+
+    // ===========================
+    //     SUGGESTED ITEMS
+    // ===========================
+    const SUGGESTED_ITEMS = [
+      // Laticínios
+      { name: 'Leite integral',      category: 'laticínios' },
+      { name: 'Leite desnatado',     category: 'laticínios' },
+      { name: 'Iogurte natural',     category: 'laticínios' },
+      { name: 'Iogurte grego',       category: 'laticínios' },
+      { name: 'Queijo mussarela',    category: 'laticínios' },
+      { name: 'Queijo prato',        category: 'laticínios' },
+      { name: 'Manteiga',            category: 'laticínios' },
+      { name: 'Requeijão',           category: 'laticínios' },
+      { name: 'Creme de leite',      category: 'laticínios' },
+      { name: 'Leite condensado',    category: 'laticínios' },
+      // Padaria
+      { name: 'Pão de forma',        category: 'padaria' },
+      { name: 'Pão francês',         category: 'padaria' },
+      { name: 'Pão integral',        category: 'padaria' },
+      { name: 'Biscoito água e sal', category: 'padaria' },
+      { name: 'Torrada',             category: 'padaria' },
+      { name: 'Bolo',                category: 'padaria' },
+      { name: 'Croissant',           category: 'padaria' },
+      // Hortifruti
+      { name: 'Alface',              category: 'hortifruti' },
+      { name: 'Tomate',              category: 'hortifruti' },
+      { name: 'Cebola',              category: 'hortifruti' },
+      { name: 'Alho',                category: 'hortifruti' },
+      { name: 'Batata',              category: 'hortifruti' },
+      { name: 'Cenoura',             category: 'hortifruti' },
+      { name: 'Banana',              category: 'hortifruti' },
+      { name: 'Maçã',                category: 'hortifruti' },
+      { name: 'Laranja',             category: 'hortifruti' },
+      { name: 'Limão',               category: 'hortifruti' },
+      { name: 'Brócolis',            category: 'hortifruti' },
+      { name: 'Abobrinha',           category: 'hortifruti' },
+      { name: 'Pepino',              category: 'hortifruti' },
+      { name: 'Pimentão',            category: 'hortifruti' },
+      { name: 'Beterraba',           category: 'hortifruti' },
+      { name: 'Uva',                 category: 'hortifruti' },
+      { name: 'Morango',             category: 'hortifruti' },
+      { name: 'Melancia',            category: 'hortifruti' },
+      { name: 'Abacaxi',             category: 'hortifruti' },
+      { name: 'Espinafre',           category: 'hortifruti' },
+      { name: 'Rúcula',              category: 'hortifruti' },
+      // Carnes
+      { name: 'Frango inteiro',      category: 'carnes' },
+      { name: 'Peito de frango',     category: 'carnes' },
+      { name: 'Coxa e sobrecoxa',    category: 'carnes' },
+      { name: 'Carne moída',         category: 'carnes' },
+      { name: 'Patinho',             category: 'carnes' },
+      { name: 'Costela bovina',      category: 'carnes' },
+      { name: 'Bisteca suína',       category: 'carnes' },
+      { name: 'Linguiça',            category: 'carnes' },
+      { name: 'Bacon',               category: 'carnes' },
+      { name: 'Filé de peixe',       category: 'carnes' },
+      { name: 'Camarão',             category: 'carnes' },
+      // Bebidas
+      { name: 'Água mineral',        category: 'bebidas' },
+      { name: 'Água com gás',        category: 'bebidas' },
+      { name: 'Suco de laranja',     category: 'bebidas' },
+      { name: 'Suco de caixinha',    category: 'bebidas' },
+      { name: 'Refrigerante',        category: 'bebidas' },
+      { name: 'Cerveja',             category: 'bebidas' },
+      { name: 'Vinho',               category: 'bebidas' },
+      { name: 'Café solúvel',        category: 'bebidas' },
+      { name: 'Chá',                 category: 'bebidas' },
+      { name: 'Achocolatado',        category: 'bebidas' },
+      { name: 'Isotônico',           category: 'bebidas' },
+      // Limpeza
+      { name: 'Detergente',          category: 'limpeza' },
+      { name: 'Sabão em pó',         category: 'limpeza' },
+      { name: 'Amaciante',           category: 'limpeza' },
+      { name: 'Desinfetante',        category: 'limpeza' },
+      { name: 'Água sanitária',      category: 'limpeza' },
+      { name: 'Álcool em gel',       category: 'limpeza' },
+      { name: 'Limpa vidros',        category: 'limpeza' },
+      { name: 'Multiuso',            category: 'limpeza' },
+      { name: 'Esponja de cozinha',  category: 'limpeza' },
+      { name: 'Esponja de aço',      category: 'limpeza' },
+      // Higiene
+      { name: 'Shampoo',             category: 'higiene' },
+      { name: 'Condicionador',       category: 'higiene' },
+      { name: 'Sabonete',            category: 'higiene' },
+      { name: 'Creme dental',        category: 'higiene' },
+      { name: 'Escova de dente',     category: 'higiene' },
+      { name: 'Fio dental',          category: 'higiene' },
+      { name: 'Desodorante',         category: 'higiene' },
+      { name: 'Papel higiênico',     category: 'higiene' },
+      { name: 'Absorvente',          category: 'higiene' },
+      { name: 'Cotonete',            category: 'higiene' },
+      { name: 'Lâmina de barbear',   category: 'higiene' },
+      // Mercearia
+      { name: 'Arroz',               category: 'mercearia' },
+      { name: 'Feijão',              category: 'mercearia' },
+      { name: 'Óleo de soja',        category: 'mercearia' },
+      { name: 'Açúcar',              category: 'mercearia' },
+      { name: 'Sal',                 category: 'mercearia' },
+      { name: 'Farinha de trigo',    category: 'mercearia' },
+      { name: 'Macarrão',            category: 'mercearia' },
+      { name: 'Molho de tomate',     category: 'mercearia' },
+      { name: 'Extrato de tomate',   category: 'mercearia' },
+      { name: 'Atum em lata',        category: 'mercearia' },
+      { name: 'Sardinha em lata',    category: 'mercearia' },
+      { name: 'Milho em lata',       category: 'mercearia' },
+      { name: 'Ervilha em lata',     category: 'mercearia' },
+      // Congelados
+      { name: 'Pizza congelada',          category: 'congelados' },
+      { name: 'Sorvete',                  category: 'congelados' },
+      { name: 'Legumes congelados',       category: 'congelados' },
+      { name: 'Lasanha congelada',        category: 'congelados' },
+      { name: 'Pão de queijo congelado',  category: 'congelados' },
+      { name: 'Batata frita congelada',   category: 'congelados' },
+      { name: 'Frango empanado',          category: 'congelados' },
+      // Temperos
+      { name: 'Pimenta do reino',    category: 'temperos' },
+      { name: 'Orégano',             category: 'temperos' },
+      { name: 'Alecrim',             category: 'temperos' },
+      { name: 'Louro',               category: 'temperos' },
+      { name: 'Canela',              category: 'temperos' },
+      { name: 'Curry',               category: 'temperos' },
+      { name: 'Páprica',             category: 'temperos' },
+      { name: 'Caldo de galinha',    category: 'temperos' },
+      { name: 'Caldo de carne',      category: 'temperos' },
+      { name: 'Vinagre',             category: 'temperos' },
+      { name: 'Azeite de oliva',     category: 'temperos' },
+      // Grãos e Cereais
+      { name: 'Aveia',               category: 'grãos e cereais' },
+      { name: 'Granola',             category: 'grãos e cereais' },
+      { name: 'Quinoa',              category: 'grãos e cereais' },
+      { name: 'Grão de bico',        category: 'grãos e cereais' },
+      { name: 'Lentilha',            category: 'grãos e cereais' },
+      { name: 'Milho para pipoca',   category: 'grãos e cereais' },
+      { name: 'Chia',                category: 'grãos e cereais' },
+      { name: 'Linhaça',             category: 'grãos e cereais' },
+      // Frios
+      { name: 'Presunto',            category: 'frios' },
+      { name: 'Salame',              category: 'frios' },
+      { name: 'Peito de peru',       category: 'frios' },
+      { name: 'Mortadela',           category: 'frios' },
+      { name: 'Apresuntado',         category: 'frios' },
+      { name: 'Mussarela fatiada',   category: 'frios' },
+      { name: 'Queijo cottage',      category: 'frios' },
+      // Doces e Snacks
+      { name: 'Chocolate',           category: 'doces e snacks' },
+      { name: 'Biscoito recheado',   category: 'doces e snacks' },
+      { name: 'Salgadinho',          category: 'doces e snacks' },
+      { name: 'Barra de cereal',     category: 'doces e snacks' },
+      { name: 'Mel',                 category: 'doces e snacks' },
+      { name: 'Geleia',              category: 'doces e snacks' },
+      { name: 'Doce de leite',       category: 'doces e snacks' },
+      { name: 'Amendoim',            category: 'doces e snacks' },
+      { name: 'Castanha de caju',    category: 'doces e snacks' },
+      { name: 'Pipoca',              category: 'doces e snacks' },
+      // Pet
+      { name: 'Ração para cão',      category: 'pet' },
+      { name: 'Ração para gato',     category: 'pet' },
+      { name: 'Petisco para cão',    category: 'pet' },
+      { name: 'Areia para gato',     category: 'pet' },
+      { name: 'Shampoo para pet',    category: 'pet' },
+      // Outros
+      { name: 'Papel toalha',        category: 'outros' },
+      { name: 'Saco de lixo',        category: 'outros' },
+      { name: 'Filme plástico',      category: 'outros' },
+      { name: 'Papel alumínio',      category: 'outros' },
+      { name: 'Guardanapo',          category: 'outros' },
+      { name: 'Palito de dente',     category: 'outros' },
+    ];
+
+    let tempSugSelection = new Set();
+
+    function openSuggestionsModal() {
+      // Pre-select items not yet in catalog
+      tempSugSelection = new Set(
+        SUGGESTED_ITEMS
+          .filter(s => !catalog.some(c => c.name.toLowerCase() === s.name.toLowerCase()))
+          .map(s => s.name)
+      );
+      renderSuggestionsModal();
+      document.getElementById('sugModal').classList.add('show');
+    }
+
+    function closeSuggestionsModal() {
+      document.getElementById('sugModal').classList.remove('show');
+    }
+
+    document.getElementById('sugModal').addEventListener('click', function(e) {
+      if (e.target === this) closeSuggestionsModal();
+    });
+
+    function toggleSugChip(name) {
+      const alreadyExists = catalog.some(c => c.name.toLowerCase() === name.toLowerCase());
+      if (alreadyExists) return;
+      if (tempSugSelection.has(name)) {
+        tempSugSelection.delete(name);
+      } else {
+        tempSugSelection.add(name);
+      }
+      updateSugHeader();
+      // Update just this chip's visual state
+      document.querySelectorAll('.sug-chip').forEach(el => {
+        if (el.dataset.name === name) {
+          el.classList.toggle('selected', tempSugSelection.has(name));
+        }
+      });
+    }
+
+    function toggleAllSuggestions() {
+      const available = SUGGESTED_ITEMS.filter(
+        s => !catalog.some(c => c.name.toLowerCase() === s.name.toLowerCase())
+      );
+      if (tempSugSelection.size === available.length) {
+        tempSugSelection.clear();
+      } else {
+        available.forEach(s => tempSugSelection.add(s.name));
+      }
+      renderSuggestionsModal();
+    }
+
+    function updateSugHeader() {
+      const available = SUGGESTED_ITEMS.filter(
+        s => !catalog.some(c => c.name.toLowerCase() === s.name.toLowerCase())
+      ).length;
+      const sel = tempSugSelection.size;
+      document.getElementById('sugCount').textContent =
+        sel === 0 ? 'Nenhum selecionado' : `${sel} selecionado(s)`;
+      document.getElementById('sugToggleBtn').textContent =
+        sel === available ? 'Desmarcar todos' : 'Selecionar todos';
+      document.getElementById('sugAddBtn').textContent =
+        sel === 0 ? 'Adicionar' : `Adicionar ${sel} item(ns)`;
+    }
+
+    function renderSuggestionsModal() {
+      const body = document.getElementById('sugBody');
+      const groups = {};
+      SUGGESTED_ITEMS.forEach(s => {
+        if (!groups[s.category]) groups[s.category] = [];
+        groups[s.category].push(s);
+      });
+
+      let html = '';
+      Object.keys(groups).sort().forEach(cat => {
+        const c = getCat(cat);
+        html += `
+          <div class="sug-cat-section">
+            <div class="sug-cat-header">
+              <span class="sug-cat-emoji" aria-hidden="true">${esc(c.emoji)}</span>
+              <span class="sug-cat-label">${esc(cat.charAt(0).toUpperCase() + cat.slice(1))}</span>
+              <div class="sug-cat-line"></div>
+            </div>
+            <div class="sug-items">`;
+        groups[cat].forEach(s => {
+          const exists = catalog.some(ci => ci.name.toLowerCase() === s.name.toLowerCase());
+          const selected = tempSugSelection.has(s.name);
+          const cls = exists ? 'sug-chip exists' : (selected ? 'sug-chip selected' : 'sug-chip');
+          const title = exists ? 'Já está no catálogo' : '';
+          html += `<button class="${cls}" data-name="${esc(s.name)}"
+                     onclick="toggleSugChip('${esc(s.name)}')"
+                     title="${title}"
+                     aria-label="${esc(s.name)}${exists ? ' (já cadastrado)' : ''}"
+                     aria-pressed="${selected}">${esc(s.name)}</button>`;
+        });
+        html += `</div></div>`;
+      });
+      body.innerHTML = html;
+      updateSugHeader();
+    }
+
+    function addSuggestedItems() {
+      if (tempSugSelection.size === 0) { closeSuggestionsModal(); return; }
+      let added = 0;
+      tempSugSelection.forEach(name => {
+        const suggestion = SUGGESTED_ITEMS.find(s => s.name === name);
+        if (!suggestion) return;
+        if (catalog.some(c => c.name.toLowerCase() === name.toLowerCase())) return;
+        catalog.push({ id: generateId(), name: suggestion.name, category: suggestion.category });
+        added++;
+      });
+      save();
+      closeSuggestionsModal();
+      renderCatalog();
+      showToast(`✓ ${added} item(ns) adicionado(s) ao catálogo`);
+    }
+
+    // ===========================
+    //          INIT
+    // ===========================
+    loadState();
+    initDarkMode();
+    populateCatSelect('newItemCat');
+    renderCatalog();
+    renderShoppingList();
+    renderHistory();
+    updateBadge();
+  </script>
+</body>
+</html>
